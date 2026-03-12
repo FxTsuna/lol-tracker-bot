@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cmd:*)",
+      "WebFetch(domain:developer.riotgames.com)",
+      "Bash(find \"C:/dev/git/lol-tracker-bot/_bmad\" -name \"*persona*\" -o -name \"*coach*\" -o -name \"*brainstorm*\" | grep -E \"\\\\.\\(md|yaml|yml\\)$\" | head -20)",
+      "Bash(find C:/dev/git/lol-tracker-bot/_bmad -name \"*workflow*\" -o -name \"*architecture*\" -o -name \"*design*\" -o -name \"*technical*\" 2>/dev/null | grep -v node_modules)",
+      "Bash(find C:/dev/git/lol-tracker-bot/_bmad/cis/agents -name \"*.md\" | xargs wc -l | tail -1)",
+      "Bash(git add:*)"
+    ]
+  }
+}
