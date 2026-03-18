@@ -405,19 +405,51 @@ Linear dependency chain: Phase 0 → 1 → 2 → 3 → 4 → 5
 
 ### Success Metrics
 
-*To be completed in Step 8*
+| Metric | Target | How to Measure |
+|---|---|---|
+| 5-stack detection rate | 100% of 5-stack games detected | Manual comparison: game played vs game posted |
+| Detection → Discord post latency | < 5 min after game end | Game end timestamp vs Discord message timestamp |
+| Bot uptime | > 99% (~7h max downtime/month) | PM2 logs + Oracle Cloud monitoring |
+| Gap score consistency | No absurd values (NaN, Infinity, extremes) | Output validation before Discord post |
+| Riot API error rate | < 1% failed requests | Log response status codes |
 
 ### Validation Plan
 
-*To be completed in Step 8*
+| Phase | Validation Test |
+|---|---|
+| Phase 0 | Riot API client returns valid data for a known PUUID |
+| Phase 1 | `/register` creates player, `/players` lists it, `/unregister` removes it |
+| Phase 2 | Play a 5-stack game → bot logs "5-stack detected" in console |
+| Phase 3 | Pass mocked match data through pipeline → verify scores are coherent |
+| Phase 4 | Real 5-stack game → embed posted to Discord with correct MVP + Gap Award |
+| Phase 5 | Reboot VM → bot auto-restarts via PM2, resumes polling from DB state |
+
+**Critical test:** After Phase 4, play **3 real 5-stack games** and manually verify:
+- Roles correctly matched (player vs lane opponent)
+- Criteria values match stats shown in LoL client
+- MVP and Gap Award "make sense" to the players who played
 
 ### Risk Mitigation
 
-*To be completed in Step 8*
+| Risk | Probability | Impact | Mitigation |
+|---|---|---|---|
+| Riot API down/maintenance | Low | Medium | Log error, retry next cycle. No crash. |
+| Oracle Free Tier instance reboot | Low | Medium | PM2 startup = auto-restart. State in DB = no loss. |
+| Rate limit hit | Very low | Medium | Budget at 17% — wide margin. If hit, sleep and retry. |
+| Match with null teamPosition | Rare | Low | Log warning, skip match silently |
+| Unbalanced scoring weights | Medium | Medium | JSON config editable without redeploy. Adjust after player feedback. |
+| PostgreSQL disk full | Very low | High | Monitor disk space. Purge old data if needed. |
+| Discord API rate limit | Very low | Low | 1-2 messages per game, far from Discord limits |
 
 ### Adjustment Triggers
 
-*To be completed in Step 8*
+| Signal | Action |
+|---|---|
+| MVP/Gap Award never matches player perception | Review weights in `weights.json`, test different normalizations |
+| Bot regularly misses games | Upgrade from `last_match_id` to `match_tracking` table with statuses |
+| > 30 players registered + detection latency increases | Implement batch polling + smart caching |
+| Players ask for more details | Add Blame Graph (Tier 2) as priority |
+| Players complain gap is "unfair" | Accelerate Tier 1.5 (timeline) for contextual criteria |
 
 ---
 
@@ -425,15 +457,15 @@ Linear dependency chain: Phase 0 → 1 → 2 → 3 → 4 → 5
 
 ### Key Learnings
 
-*To be completed in Step 9 (optional)*
+*Skipped — will be captured after implementation.*
 
 ### What Worked
 
-*To be completed in Step 9 (optional)*
+*Skipped — will be captured after implementation.*
 
 ### What to Avoid
 
-*To be completed in Step 9 (optional)*
+*Skipped — will be captured after implementation.*
 
 ---
 
