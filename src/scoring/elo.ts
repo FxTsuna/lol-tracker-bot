@@ -15,7 +15,7 @@ const TIER_VALUES: Record<string, number> = {
 
 const DIVISION_VALUES: Record<string, number> = { IV: 0, III: 1, II: 2, I: 3 };
 
-const MASTER_VALUE = 7;
+const MASTER_VALUE = TIER_VALUES['MASTER']!;
 
 /** Converts tier/division/LP into one comparable ladder number.
  * One division = 100 points, one tier = 4 divisions = 400 points.

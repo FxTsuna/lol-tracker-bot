@@ -23,10 +23,13 @@ describe('eloToValue', () => {
     expect(eloToValue('MASTER', 'I', 0)).toBe(7 * 400); // 2800
     expect(eloToValue('GRANDMASTER', 'I', 200)).toBe(8 * 400 + 200);
     expect(eloToValue('CHALLENGER', 'I', 1000)).toBe(9 * 400 + 1000);
+    expect(eloToValue('MASTER', 'IV', 300)).toBe(7 * 400 + 300); // division truly ignored
   });
 
   it('is monotonic at the DIAMOND I 100 LP / MASTER 0 LP boundary', () => {
     expect(eloToValue('DIAMOND', 'I', 100)).toBe(eloToValue('MASTER', 'I', 0));
+    expect(eloToValue('DIAMOND', 'I', 99)!).toBeLessThan(eloToValue('MASTER', 'I', 0)!);
+    expect(eloToValue('MASTER', 'I', 1)!).toBeGreaterThan(eloToValue('DIAMOND', 'I', 100)!);
   });
 
   it('returns null for unknown tier or division', () => {
