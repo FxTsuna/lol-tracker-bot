@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadWeights } from '../../src/config/weights.js';
+import { PairExtractionError } from '../../src/scoring/normalize.js';
 import { scoreMatch } from '../../src/scoring/pipeline.js';
 import { flatElo, makeMatch } from '../fixtures/match.js';
 
@@ -56,5 +57,10 @@ describe('scoreMatch', () => {
     for (const g of result.allGaps) {
       expect(g.totalGap).toBeCloseTo(0, 5);
     }
+  });
+
+  it('propagates PairExtractionError on unusable role data', () => {
+    const bad = makeMatch({ overrides: { e3: { teamPosition: '' } } });
+    expect(() => scoreMatch(bad, 100, flatElo(bad), weights)).toThrow(PairExtractionError);
   });
 });

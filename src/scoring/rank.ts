@@ -1,7 +1,7 @@
 import type { GapScore } from '../types/domain.js';
 
-/** MVP = biggest positive gap on the lane opponent.
- * Gap Award = most gapped player (lowest total). */
+/** MVP = highest totalGap (most dominant, or least dominated).
+ * Gap Award = lowest totalGap (most gapped player). */
 export function rankGaps(gaps: GapScore[]): { mvp: GapScore; gapAward: GapScore } {
   const [first, ...rest] = gaps;
   if (!first) throw new Error('Cannot rank an empty gap list');
