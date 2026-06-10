@@ -1,0 +1,57 @@
+{
+  "TOP": {
+    "csDiff": { "weight": 0.15 },
+    "goldDiff": { "weight": 0.2 },
+    "xpDiff": { "weight": 0.1 },
+    "turretsPlates": { "weight": 0.1 },
+    "firstTower": { "weight": 0.05 },
+    "killParticipation": { "weight": 0.1 },
+    "damageShare": { "weight": 0.1 },
+    "visionScore": { "weight": 0.05 },
+    "peakElo": { "weight": 0.15, "normalize": "relativeInverted" }
+  },
+  "JUNGLE": {
+    "csDiff": { "weight": 0.1 },
+    "goldDiff": { "weight": 0.15 },
+    "xpDiff": { "weight": 0.1 },
+    "turretsPlates": { "weight": 0 },
+    "firstTower": { "weight": 0 },
+    "killParticipation": { "weight": 0.25 },
+    "damageShare": { "weight": 0.1 },
+    "visionScore": { "weight": 0.15 },
+    "peakElo": { "weight": 0.15, "normalize": "relativeInverted" }
+  },
+  "MIDDLE": {
+    "csDiff": { "weight": 0.15 },
+    "goldDiff": { "weight": 0.2 },
+    "xpDiff": { "weight": 0.1 },
+    "turretsPlates": { "weight": 0.05 },
+    "firstTower": { "weight": 0.05 },
+    "killParticipation": { "weight": 0.1 },
+    "damageShare": { "weight": 0.15 },
+    "visionScore": { "weight": 0.05 },
+    "peakElo": { "weight": 0.15, "normalize": "relativeInverted" }
+  },
+  "BOTTOM": {
+    "csDiff": { "weight": 0.15 },
+    "goldDiff": { "weight": 0.2 },
+    "xpDiff": { "weight": 0.05 },
+    "turretsPlates": { "weight": 0.1 },
+    "firstTower": { "weight": 0.05 },
+    "killParticipation": { "weight": 0.1 },
+    "damageShare": { "weight": 0.2 },
+    "visionScore": { "weight": 0.05 },
+    "peakElo": { "weight": 0.1, "normalize": "relativeInverted" }
+  },
+  "UTILITY": {
+    "csDiff": { "weight": 0 },
+    "goldDiff": { "weight": 0.1 },
+    "xpDiff": { "weight": 0.1 },
+    "turretsPlates": { "weight": 0 },
+    "firstTower": { "weight": 0 },
+    "killParticipation": { "weight": 0.25 },
+    "damageShare": { "weight": 0.05 },
+    "visionScore": { "weight": 0.3 },
+    "peakElo": { "weight": 0.2, "normalize": "relativeInverted" }
+  }
+}
