@@ -97,8 +97,12 @@ export class RiotClient {
   private async doRequest<T>(url: string, retried = false): Promise<T> {
     const res = await this.fetchFn(url, { headers: { 'X-Riot-Token': this.apiKey } });
     if (res.status === 429 && !retried) {
-      const retryAfterSec = Number(res.headers.get('Retry-After') ?? String(DEFAULT_RETRY_AFTER_SEC));
-      await this.sleepFn((Number.isFinite(retryAfterSec) ? retryAfterSec : DEFAULT_RETRY_AFTER_SEC) * 1000);
+      // Empty, non-numeric (HTTP-date), or non-positive Retry-After all fall
+      // back to the default — never retry with a 0 ms backoff.
+      const raw = res.headers.get('Retry-After');
+      const parsed = raw ? Number(raw) : NaN;
+      const retryAfterSec = Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_RETRY_AFTER_SEC;
+      await this.sleepFn(retryAfterSec * 1000);
       return this.doRequest<T>(url, true);
     }
     if (res.status !== 200) throw new RiotApiError(res.status, url);

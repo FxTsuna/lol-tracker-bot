@@ -89,10 +89,18 @@ describe('RiotClient', () => {
     expect(sleeps).toContain(2000);
   });
 
-  it('gives up after a second 429', async () => {
+  it('gives up after a second 429, defaulting to a 10s backoff without Retry-After', async () => {
     const sleeps: number[] = [];
     const { client } = makeClient([err(429), err(429)], { sleeps });
     await expect(client.getMatchIdsByPuuid('p', 5)).rejects.toMatchObject({ status: 429 });
+    expect(sleeps).toContain(10_000);
+  });
+
+  it('surfaces a non-200 after the 429 retry, with default backoff on unparseable Retry-After', async () => {
+    const sleeps: number[] = [];
+    const { client } = makeClient([err(429, { 'Retry-After': 'soon' }), err(503)], { sleeps });
+    await expect(client.getMatchIdsByPuuid('p', 5)).rejects.toMatchObject({ status: 503 });
+    expect(sleeps).toContain(10_000);
   });
 
   it('builds match-ids and match URLs on the regional host', async () => {
