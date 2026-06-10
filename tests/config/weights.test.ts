@@ -22,7 +22,7 @@ describe('parseWeights', () => {
   it('keeps an explicit normalize method', () => {
     const role = { ...validRole, csDiff: { weight: 0.5, normalize: 'relativeInverted' } };
     const cfg = parseWeights(JSON.stringify(allRoles(role)));
-    expect(cfg.TOP.csDiff.normalize).toBe('relativeInverted');
+    expect(cfg.TOP.csDiff?.normalize).toBe('relativeInverted');
   });
 
   it('rejects a missing role', () => {
@@ -54,7 +54,7 @@ describe('parseWeights', () => {
 describe('loadWeights', () => {
   it('loads and validates the real shipped config', () => {
     const cfg = loadWeights('config/weights.json');
-    expect(cfg.UTILITY.visionScore.weight).toBeGreaterThan(0.2); // support: vision is king
-    expect(cfg.TOP.peakElo.normalize).toBe('relativeInverted');
+    expect(cfg.UTILITY.visionScore?.weight).toBeGreaterThan(0.2); // support: vision is king
+    expect(cfg.TOP.peakElo?.normalize).toBe('relativeInverted');
   });
 });

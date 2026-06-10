@@ -22,7 +22,7 @@ export const KNOWN_CRITERIA = [
 ] as const;
 
 export type KnownCriterion = (typeof KNOWN_CRITERIA)[number];
-export type RoleWeights = Record<KnownCriterion, CriterionConfig>;
+export type RoleWeights = Partial<Record<KnownCriterion, CriterionConfig>>;
 export type WeightsConfig = Record<Role, RoleWeights>;
 
 const WEIGHT_SUM_TOLERANCE = 0.001;
@@ -36,7 +36,7 @@ export function parseWeights(json: string): WeightsConfig {
     if (!roleRaw || typeof roleRaw !== 'object') {
       throw new Error(`weights config: missing role "${role}"`);
     }
-    const roleWeights = {} as RoleWeights;
+    const roleWeights: RoleWeights = {};
     let sum = 0;
     for (const [criterion, entry] of Object.entries(roleRaw)) {
       if (!(KNOWN_CRITERIA as readonly string[]).includes(criterion)) {
