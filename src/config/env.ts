@@ -35,6 +35,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     throw new Error('POLL_INTERVAL_MINUTES must be an integer between 1 and 59');
   }
 
+  // 0 is allowed on purpose: it disables client-side throttling (e.g. high-limit keys).
   const riotRequestIntervalMs = Number(env.RIOT_REQUEST_INTERVAL_MS ?? '1300');
   if (!Number.isFinite(riotRequestIntervalMs) || riotRequestIntervalMs < 0) {
     throw new Error('RIOT_REQUEST_INTERVAL_MS must be a non-negative number');

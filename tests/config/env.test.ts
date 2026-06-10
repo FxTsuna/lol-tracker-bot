@@ -51,10 +51,15 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...VALID, POLL_INTERVAL_MINUTES: '0' })).toThrow(/POLL_INTERVAL_MINUTES/);
     expect(() => loadConfig({ ...VALID, POLL_INTERVAL_MINUTES: 'abc' })).toThrow(/POLL_INTERVAL_MINUTES/);
     expect(() => loadConfig({ ...VALID, POLL_INTERVAL_MINUTES: '60' })).toThrow(/POLL_INTERVAL_MINUTES/);
+    expect(() => loadConfig({ ...VALID, POLL_INTERVAL_MINUTES: '1.5' })).toThrow(/POLL_INTERVAL_MINUTES/);
   });
 
   it('rejects invalid RIOT_REQUEST_INTERVAL_MS', () => {
     expect(() => loadConfig({ ...VALID, RIOT_REQUEST_INTERVAL_MS: 'abc' })).toThrow(/RIOT_REQUEST_INTERVAL_MS/);
     expect(() => loadConfig({ ...VALID, RIOT_REQUEST_INTERVAL_MS: '-1' })).toThrow(/RIOT_REQUEST_INTERVAL_MS/);
+  });
+
+  it('accepts RIOT_REQUEST_INTERVAL_MS of 0 (throttle deliberately disabled)', () => {
+    expect(loadConfig({ ...VALID, RIOT_REQUEST_INTERVAL_MS: '0' }).riotRequestIntervalMs).toBe(0);
   });
 });
