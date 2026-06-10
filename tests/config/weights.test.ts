@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadWeights, parseWeights } from '../../src/config/weights.js';
+import { ROLES } from '../../src/types/domain.js';
 
 const validRole = {
   csDiff: { weight: 0.5 },
@@ -49,11 +50,23 @@ describe('parseWeights', () => {
     const role = { ...validRole, csDiff: { weight: 0.5, normalize: 'zscore' } };
     expect(() => parseWeights(JSON.stringify(allRoles(role)))).toThrow(/zscore/);
   });
+
+  it('rejects a null criterion entry', () => {
+    const role = { ...validRole, csDiff: null };
+    expect(() => parseWeights(JSON.stringify(allRoles(role)))).toThrow(/must be an object/);
+  });
+
+  it('rejects non-finite weights (JSON 1e999 parses to Infinity)', () => {
+    expect(() => parseWeights('{"TOP":{"csDiff":{"weight":1e999}}}')).toThrow(/finite/);
+  });
 });
 
 describe('loadWeights', () => {
   it('loads and validates the real shipped config', () => {
     const cfg = loadWeights('config/weights.json');
+    for (const role of ROLES) {
+      expect(cfg[role]).toBeDefined();
+    }
     expect(cfg.UTILITY.visionScore?.weight).toBeGreaterThan(0.2); // support: vision is king
     expect(cfg.TOP.peakElo?.normalize).toBe('relativeInverted');
   });

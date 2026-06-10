@@ -42,9 +42,12 @@ export function parseWeights(json: string): WeightsConfig {
       if (!(KNOWN_CRITERIA as readonly string[]).includes(criterion)) {
         throw new Error(`weights config: unknown criterion "${criterion}" for role ${role}`);
       }
+      if (entry === null || typeof entry !== 'object') {
+        throw new Error(`weights config: ${role}.${criterion} must be an object`);
+      }
       const weight = entry.weight;
-      if (typeof weight !== 'number' || Number.isNaN(weight)) {
-        throw new Error(`weights config: ${role}.${criterion}.weight must be a number`);
+      if (typeof weight !== 'number' || !Number.isFinite(weight)) {
+        throw new Error(`weights config: ${role}.${criterion}.weight must be a finite number`);
       }
       if (weight < 0) {
         throw new Error(`weights config: ${role}.${criterion}.weight is negative`);
