@@ -2,7 +2,7 @@ import type { DbPool } from './client.js';
 
 export async function getConfigValue(pool: DbPool, key: string): Promise<string | null> {
   const res = await pool.query('SELECT value FROM bot_config WHERE key = $1', [key]);
-  if (res.rowCount === 0) return null;
+  if (res.rows.length === 0) return null;
   return res.rows[0].value as string;
 }
 

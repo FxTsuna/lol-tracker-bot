@@ -8,7 +8,7 @@ export interface PollState {
 /** exists=false means this player was never polled (first-poll baseline case). */
 export async function getLastMatchId(pool: DbPool, puuid: string): Promise<PollState> {
   const res = await pool.query('SELECT last_match_id FROM player_poll_state WHERE puuid = $1', [puuid]);
-  if (res.rowCount === 0) return { exists: false, lastMatchId: null };
+  if (res.rows.length === 0) return { exists: false, lastMatchId: null };
   return { exists: true, lastMatchId: res.rows[0].last_match_id as string | null };
 }
 

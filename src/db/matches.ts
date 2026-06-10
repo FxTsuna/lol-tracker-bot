@@ -7,6 +7,8 @@ export async function isMatchProcessed(pool: DbPool, matchId: string): Promise<b
   return (res.rowCount ?? 0) > 0;
 }
 
+/** First write wins (DO NOTHING): the poller checks isMatchProcessed before
+ * scoring, so a conflicting second call only happens on an idempotent retry. */
 export async function markMatchProcessed(
   pool: DbPool,
   matchId: string,
