@@ -27,12 +27,12 @@ describe('toParticipantStats', () => {
   it('falls back to computing KP and damage share when challenges are missing', () => {
     const p = makeParticipant(
       { puuid: 'p1', teamId: 100, teamPosition: 'TOP' },
-      { challenges: undefined, kills: 5, assists: 5, totalDamageDealtToChampions: 15000 },
+      { challenges: undefined, kills: 5, assists: 5, totalDamageDealtToChampions: 15000, turretTakedowns: undefined },
     );
     const stats = toParticipantStats(p, 20, 60000, null);
     expect(stats?.killParticipation).toBeCloseTo(0.5, 5); // (5+5)/20
     expect(stats?.damageShare).toBeCloseTo(0.25, 5); // 15000/60000
-    expect(stats?.turretsAndPlates).toBe(1); // takedowns only, no plates data
+    expect(stats?.turretsAndPlates).toBe(0); // both sources absent
     expect(stats?.eloValue).toBeNull();
   });
 
@@ -83,5 +83,11 @@ describe('extractPairs', () => {
     const match = makeMatch();
     const pairs = extractPairs(match, 100, new Map());
     expect(pairs[0]?.player.eloValue).toBeNull();
+  });
+
+  it('throws PairExtractionError when a role pair is entirely absent (8-player data)', () => {
+    const match = makeMatch();
+    match.info.participants = match.info.participants.filter((p) => !['p5', 'e5'].includes(p.puuid));
+    expect(() => extractPairs(match, 100, flatElo(match))).toThrow(/missing pair for role UTILITY/);
   });
 });

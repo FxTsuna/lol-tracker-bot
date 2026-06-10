@@ -6,7 +6,8 @@ import { ROLES, type ParticipantStats, type PlayerPair, type Role } from '../typ
 export class PairExtractionError extends Error {}
 
 /** Extracts criterion inputs for one participant.
- * Returns null when teamPosition is not a known role. */
+ * Returns null when teamPosition is not a known role.
+ * Note: teamKills/teamDamage must already include this participant's own contribution, whatever the return value. */
 export function toParticipantStats(
   p: RiotParticipant,
   teamKills: number,
@@ -63,7 +64,11 @@ export function extractPairs(
         `participant ${p.puuid} has invalid teamPosition "${p.teamPosition}" in match ${match.metadata.matchId}`,
       );
     }
-    const slot = byRole.get(stats.role) ?? {};
+    let slot = byRole.get(stats.role);
+    if (!slot) {
+      slot = {};
+      byRole.set(stats.role, slot);
+    }
     const side = p.teamId === registeredTeamId ? 'player' : 'opponent';
     if (slot[side] !== undefined) {
       throw new PairExtractionError(
@@ -71,7 +76,6 @@ export function extractPairs(
       );
     }
     slot[side] = stats;
-    byRole.set(stats.role, slot);
   }
 
   const pairs: PlayerPair[] = [];

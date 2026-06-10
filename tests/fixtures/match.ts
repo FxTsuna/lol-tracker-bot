@@ -23,8 +23,7 @@ export function makeParticipant(
     turretTakedowns: 1,
     firstTowerKill: false,
     firstTowerAssist: false,
-    // NOTE: overrides replace this whole object — pass a full challenges
-    // object when overriding any challenge field.
+    // challenges is a nested object: an override replaces it entirely, so pass a full challenges object when overriding any challenge field.
     challenges: { killParticipation: 0.5, teamDamagePercentage: 0.2, turretPlatesTaken: 1 },
     ...base,
     ...overrides,
