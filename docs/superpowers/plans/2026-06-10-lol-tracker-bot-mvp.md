@@ -2219,6 +2219,17 @@ git commit -m "feat: postgres layer (players, poll state, processed matches, bot
 
 ### Task 11: Constants + poller + scheduler
 
+> **Post-review design fix (applied on the branch, diverges from Step 4 below):**
+> the plan's `pollOnce` advanced each player's watermark inside the per-player
+> loop, before candidate processing. A transient `getMatch`/league/`onResult`
+> failure then left the match unprocessed while every watermark had already
+> moved past it — the watermark diff being the only discovery channel, the
+> match was lost forever and the "retried next cycle" comment was false.
+> The shipped poller defers each player's watermark advance until every
+> candidate id that player surfaced has reached a terminal processed state
+> (completed/skipped). Two rediscovery tests (fetch failure, post failure) pin
+> the retry contract.
+
 **Files:**
 - Create: `src/config/constants.ts`
 - Create: `src/polling/poller.ts`

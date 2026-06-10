@@ -196,6 +196,46 @@ describe('Poller.pollOnce', () => {
     await expect(poller.pollOnce()).resolves.toBeUndefined(); // never throws
     expect(processed.has('EUW1_100')).toBe(false);
     expect(onResult).not.toHaveBeenCalled();
+    expect(pollState.get('p1')).toBe('EUW1_99'); // watermark held back for the retry
+  });
+
+  it('rediscovers and completes a match whose fetch failed in the previous cycle', async () => {
+    const match = makeMatch({ matchId: 'EUW1_100' });
+    const { store, pollState, processed } = makeStore(FIVE_PLAYERS);
+    for (const p of FIVE_PLAYERS) pollState.set(p.puuid, 'EUW1_99');
+    const riotOpts = { idsByPuuid: { p1: ['EUW1_100', 'EUW1_99'] }, matches: { EUW1_100: match }, matchError: true };
+    const { riot } = makeRiot(riotOpts);
+    const { poller, onResult } = makePoller({ riot, store });
+
+    await poller.pollOnce(); // getMatch fails: nothing recorded, watermark held
+    expect(processed.has('EUW1_100')).toBe(false);
+    expect(pollState.get('p1')).toBe('EUW1_99');
+
+    riotOpts.matchError = false;
+    await poller.pollOnce(); // re-derived from the unchanged watermark
+    expect(onResult).toHaveBeenCalledTimes(1);
+    expect(processed.get('EUW1_100')).toBe('completed');
+    expect(pollState.get('p1')).toBe('EUW1_100');
+  });
+
+  it('rediscovers a match when posting the result failed', async () => {
+    const match = makeMatch({ matchId: 'EUW1_100' });
+    const { store, pollState, processed } = makeStore(FIVE_PLAYERS);
+    for (const p of FIVE_PLAYERS) pollState.set(p.puuid, 'EUW1_99');
+    const { riot } = makeRiot({ idsByPuuid: { p1: ['EUW1_100', 'EUW1_99'] }, matches: { EUW1_100: match } });
+    const flakyOnResult = vi
+      .fn((_r: MatchResult, _m: RiotMatch) => Promise.resolve())
+      .mockRejectedValueOnce(new Error('discord down'));
+    const { poller } = makePoller({ riot, store, onResult: flakyOnResult });
+
+    await poller.pollOnce(); // posting fails: not marked processed, watermark held
+    expect(processed.has('EUW1_100')).toBe(false);
+    expect(pollState.get('p1')).toBe('EUW1_99');
+
+    await poller.pollOnce(); // retried end-to-end, posted, marked completed
+    expect(flakyOnResult).toHaveBeenCalledTimes(2);
+    expect(processed.get('EUW1_100')).toBe('completed');
+    expect(pollState.get('p1')).toBe('EUW1_100');
   });
 
   it('treats league lookup failures as unranked and still completes', async () => {

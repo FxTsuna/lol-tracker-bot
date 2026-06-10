@@ -63,13 +63,20 @@ export class Poller {
 
     const registeredPuuids = new Set(players.map((p) => p.puuid));
     const candidates = new Set<string>();
+    // A player's watermark only advances after every candidate they surfaced
+    // reaches a terminal processed state. Advancing eagerly would orphan a
+    // match whose fetch/scoring/post failed transiently: the watermark diff
+    // is the only discovery channel, so it would never be retried.
+    const pendingAdvances: Array<{ puuid: string; newWatermark: string; candidateIds: string[] }> = [];
 
     for (const player of players) {
       try {
         const ids = await riot.getMatchIdsByPuuid(player.puuid, this.opts.matchIdsCount);
         const state = await store.getLastMatchId(player.puuid);
         if (!state.exists) {
-          // First poll for this player: baseline the watermark, never process history.
+          // First poll for this player: baseline the watermark, never process
+          // history (a 5-stack already on the page at this instant is missed
+          // by design — accepted MVP trade-off).
           await store.upsertPollState(player.puuid, ids[0] ?? null);
           continue;
         }
@@ -78,19 +85,41 @@ export class Poller {
           const idx = ids.indexOf(state.lastMatchId);
           newIds = idx === -1 ? ids : ids.slice(0, idx);
         }
+        const newest = newIds[0];
+        if (newest === undefined) {
+          // Nothing new: refresh last_checked_at, watermark unchanged.
+          await store.upsertPollState(player.puuid, state.lastMatchId);
+          continue;
+        }
         for (const id of newIds) candidates.add(id);
-        await store.upsertPollState(player.puuid, ids[0] ?? state.lastMatchId);
+        pendingAdvances.push({ puuid: player.puuid, newWatermark: newest, candidateIds: newIds });
       } catch (error) {
         this.log.error(`poll failed for ${player.riotId}`, error);
       }
     }
 
+    // Resolving processCandidate means the match is durably recorded in
+    // processed_matches (completed or skipped) — or already was.
+    const terminal = new Set<string>();
     for (const matchId of candidates) {
       try {
         await this.processCandidate(matchId, registeredPuuids);
+        terminal.add(matchId);
       } catch (error) {
-        // Transient failure: not marked processed, retried next cycle.
+        // Transient failure: not marked processed and the surfacing players'
+        // watermarks stay put, so the match is re-derived next cycle.
         this.log.error(`processing failed for match ${matchId} (will retry next cycle)`, error);
+      }
+    }
+
+    for (const adv of pendingAdvances) {
+      if (!adv.candidateIds.every((id) => terminal.has(id))) continue;
+      try {
+        await store.upsertPollState(adv.puuid, adv.newWatermark);
+      } catch (error) {
+        // Already-terminal candidates are absorbed by isMatchProcessed on the
+        // retry, so a failed advance costs one redundant lookup per id.
+        this.log.error(`watermark update failed for ${adv.puuid}`, error);
       }
     }
   }
@@ -101,6 +130,7 @@ export class Poller {
 
     const match = await riot.getMatch(matchId);
     if (!this.opts.trackedQueueIds.has(match.info.queueId)) {
+      this.log.info(`match ${matchId} skipped: untracked queue ${match.info.queueId}`);
       await store.markMatchProcessed(matchId, 'skipped');
       return;
     }
@@ -111,6 +141,7 @@ export class Poller {
     }
     const teamId = findFiveStackTeam(match, registeredPuuids);
     if (teamId === null) {
+      this.log.info(`match ${matchId} skipped: no team with exactly 5 registered players`);
       await store.markMatchProcessed(matchId, 'skipped');
       return;
     }
@@ -140,6 +171,9 @@ export class Poller {
       throw error;
     }
 
+    // Post before marking processed: at-least-once by design. A crash between
+    // the two calls can duplicate a post next cycle, but never lose one — the
+    // match stays unprocessed and held-back watermarks rediscover it.
     await this.opts.onResult(result, match);
     await store.markMatchProcessed(matchId, 'completed', result);
   }
