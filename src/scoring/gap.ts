@@ -1,6 +1,7 @@
-import type { RoleWeights } from '../config/weights.js';
+import type { KnownCriterion, RoleWeights } from '../config/weights.js';
 import type { CriterionGap, GapScore, PlayerPair } from '../types/domain.js';
 import { CRITERIA } from './metrics.js';
+import type { CriterionExtractor } from './metrics.js';
 
 /** Relative gap on a 0-centered scale. For non-negative inputs the result
  * is always within [-1, 1]. */
@@ -20,8 +21,8 @@ export function scorePair(pair: PlayerPair, weights: RoleWeights): GapScore {
 
   for (const [criterion, cfg] of Object.entries(weights)) {
     if (!cfg || cfg.weight === 0) continue;
-    const extract = CRITERIA[criterion];
-    if (!extract) continue; // validated upstream; defensive
+    const extract = CRITERIA[criterion as KnownCriterion] as CriterionExtractor | undefined;
+    if (!extract) continue; // unreachable for validated configs; guards hand-built ones
     const playerValue = extract(pair.player);
     const opponentValue = extract(pair.opponent);
     if (playerValue === null || opponentValue === null) continue;

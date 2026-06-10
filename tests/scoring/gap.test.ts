@@ -99,4 +99,18 @@ describe('scorePair', () => {
     expect(scorePair(pair({ firstTower: 0 }, { firstTower: 1 }), weights).totalGap).toBe(-1);
     expect(scorePair(pair({ firstTower: 0 }, { firstTower: 0 }), weights).totalGap).toBe(0);
   });
+
+  it('renormalizes around an inverted criterion when the nullable sibling is missing', () => {
+    const weights: RoleWeights = {
+      csDiff: { weight: 0.75, normalize: 'relative' },
+      peakElo: { weight: 0.25, normalize: 'relativeInverted' },
+    };
+    // elo missing -> only csDiff applies: (200-100)/200 * 0.75 / 0.75 = 0.5
+    const onlyCs = scorePair(pair({ cs: 200, eloValue: null }, { cs: 100 }), weights);
+    expect(onlyCs.totalGap).toBeCloseTo(0.5, 5);
+    // both present -> cs 0.5*0.75=0.375 ; elo raw (1000-2000)/2000=-0.5 inverted=+0.5 *0.25=0.125 ; total 0.5/1.0
+    const both = scorePair(pair({ cs: 200, eloValue: 1000 }, { cs: 100, eloValue: 2000 }), weights);
+    expect(both.totalGap).toBeCloseTo(0.5, 5);
+    expect(both.breakdown).toHaveLength(2);
+  });
 });
