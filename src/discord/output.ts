@@ -1,4 +1,4 @@
-import type { Client } from 'discord.js';
+import { DiscordAPIError, type Channel, type Client } from 'discord.js';
 import { OUTPUT_CHANNEL_KEY } from '../config/constants.js';
 import type { MatchResult } from '../types/domain.js';
 import { buildGapAwardEmbed, buildMvpEmbed, buildRecapEmbed } from './embeds.js';
@@ -20,7 +20,20 @@ export async function postResult(client: Client, store: OutputStore, result: Mat
     console.warn(`match ${result.matchId} scored but no output channel configured (/setchannel)`);
     return;
   }
-  const channel = await client.channels.fetch(channelId);
+  let channel: Channel | null;
+  try {
+    channel = await client.channels.fetch(channelId);
+  } catch (error) {
+    // fetch REJECTS for deleted/inaccessible channels (10003 Unknown Channel,
+    // 50001 Missing Access) — it never resolves null for those. Route them to
+    // the consume branch below; anything else is transport and must rethrow
+    // so the poller retries the whole match next cycle.
+    if (error instanceof DiscordAPIError && (error.code === 10003 || error.code === 50001)) {
+      channel = null;
+    } else {
+      throw error;
+    }
+  }
   if (!channel?.isSendable()) {
     console.warn(`output channel ${channelId} is missing or not sendable`);
     return;

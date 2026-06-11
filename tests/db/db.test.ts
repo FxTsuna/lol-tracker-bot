@@ -38,6 +38,22 @@ describe('players', () => {
     expect(players[0]).toMatchObject({ discordId: 'd1', riotId: 'FredSmurf#EUW', puuid: 'puuid-smurf' });
   });
 
+  it('account swap with live poll state succeeds and resets to a fresh baseline', async () => {
+    await upsertPlayer(pool, fred);
+    await upsertPollState(pool, 'puuid-fred', 'EUW1_50');
+    // Without the stale-poll-state purge this raises a 23503 FK violation.
+    await upsertPlayer(pool, { ...fred, riotId: 'FredSmurf#EUW', puuid: 'puuid-smurf' });
+    expect((await getLastMatchId(pool, 'puuid-fred')).exists).toBe(false);
+    expect((await getLastMatchId(pool, 'puuid-smurf')).exists).toBe(false); // fresh baseline next poll
+  });
+
+  it('same-account re-register keeps the poll state', async () => {
+    await upsertPlayer(pool, fred);
+    await upsertPollState(pool, 'puuid-fred', 'EUW1_50');
+    await upsertPlayer(pool, { ...fred, riotId: 'fred#euw' });
+    expect((await getLastMatchId(pool, 'puuid-fred')).lastMatchId).toBe('EUW1_50');
+  });
+
   it('rejects two discord users on the same riot account (unique puuid)', async () => {
     await upsertPlayer(pool, fred);
     await expect(upsertPlayer(pool, { ...fred, discordId: 'd2' })).rejects.toThrow();

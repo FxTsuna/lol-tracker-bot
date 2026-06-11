@@ -3673,6 +3673,16 @@ git commit -m "docs: deployment guide, PM2 config, dev compose, README"
 
 ---
 
+## Revue finale de branche (2026-06-11) — correctifs post-Task 15
+
+Quatre findings de la revue finale (modèle le plus capable), corrigés avant merge :
+1. **FK 23503 au changement de compte** : `upsertPlayer` purge désormais le poll state de l'ancien puuid avant l'upsert (baseline frais — porter l'ancien watermark aurait scoré l'historique pré-enregistrement du nouveau compte).
+2. **`postResult` vs salon supprimé** : `channels.fetch` **rejette** (10003/50001), il ne résout jamais `null` — la branche « warn + consume » documentée était inatteignable et produisait la boucle empoisonnée. Les deux codes sont maintenant routés vers la consommation ; les erreurs transport continuent de remonter (retry). `tests/discord/output.test.ts` couvre le contrat (le module n'avait aucun test).
+3. **Commandes guild-only** (`setContexts(InteractionContextType.Guild)`) : en DM, la garde ManageGuild ne s'applique pas — `/setchannel` pouvait rediriger silencieusement les résultats vers des DMs.
+4. **Course d'enregistrement mi-cycle** : l'appartenance au pool est relue par candidat dans `processCandidate` (un skip est terminal) au lieu d'un snapshot en début de cycle.
+
+Notes acceptées en l'état : ordre anti-chronologique du rattrapage multi-candidats, pas de garde NaN sur dérive du contrat Riot (types-as-trust assumé), smoke script exigeant le `.env` complet, appartenance évaluée au moment du scoring.
+
 ## Out of scope (MVP) — documented for the record
 
 - **Tier 1.5+ criteria** (timeline-based: solo kills, deaths with summs up, first death in teamfight, objectives) — plug into `src/scoring/metrics.ts` + `config/weights.json` later.

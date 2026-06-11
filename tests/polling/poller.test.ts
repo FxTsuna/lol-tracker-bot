@@ -296,6 +296,27 @@ describe('Poller.pollOnce', () => {
     expect(pollState.get('p1')).toBe('EUW1_100');
   });
 
+  it('detects a 5-stack whose fifth member registered mid-cycle', async () => {
+    const match = makeMatch({ matchId: 'EUW1_100' });
+    const outsider = { discordId: 'd-x', riotId: 'X#EUW', puuid: 'someone-else' };
+    const before = [...FIVE_PLAYERS.slice(0, 4), outsider];
+    const after = [...FIVE_PLAYERS, outsider];
+    const { store, pollState, processed } = makeStore(after);
+    for (const p of after) pollState.set(p.puuid, 'EUW1_99');
+    // First listPlayers call (cycle start) predates p5's /register.
+    let firstCall = true;
+    store.listPlayers = () => {
+      const snapshot = firstCall ? before : after;
+      firstCall = false;
+      return Promise.resolve(snapshot);
+    };
+    const { riot } = makeRiot({ idsByPuuid: { p1: ['EUW1_100', 'EUW1_99'] }, matches: { EUW1_100: match } });
+    const { poller, onResult } = makePoller({ riot, store });
+    await poller.pollOnce();
+    expect(onResult).toHaveBeenCalledTimes(1);
+    expect(processed.get('EUW1_100')).toBe('completed');
+  });
+
   it('still baselines first-poll players while output is unconfigured', async () => {
     const { store, pollState } = makeStore(FIVE_PLAYERS);
     const { riot } = makeRiot({ idsByPuuid: { p1: ['EUW1_9'] } });

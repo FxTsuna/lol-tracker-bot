@@ -2,6 +2,7 @@ import {
   Client,
   Events,
   GatewayIntentBits,
+  InteractionContextType,
   MessageFlags,
   PermissionFlagsBits,
   REST,
@@ -18,19 +19,29 @@ import {
 } from './commands.js';
 
 export function buildCommands() {
+  // Guild-only: in a DM the ManageGuild gate does not apply, so /setchannel
+  // could silently redirect every result into someone's DMs.
   return [
     new SlashCommandBuilder()
       .setName('register')
       .setDescription("S'enregistrer dans le pool de tracking avec son Riot ID")
+      .setContexts(InteractionContextType.Guild)
       .addStringOption((option) =>
         option.setName('riot_id').setDescription('Ton Riot ID au format Pseudo#TAG (ex: Faker#KR1)').setRequired(true),
       ),
-    new SlashCommandBuilder().setName('unregister').setDescription('Se retirer du pool de tracking'),
-    new SlashCommandBuilder().setName('players').setDescription('Lister les joueurs du pool'),
+    new SlashCommandBuilder()
+      .setName('unregister')
+      .setDescription('Se retirer du pool de tracking')
+      .setContexts(InteractionContextType.Guild),
+    new SlashCommandBuilder()
+      .setName('players')
+      .setDescription('Lister les joueurs du pool')
+      .setContexts(InteractionContextType.Guild),
     new SlashCommandBuilder()
       .setName('setchannel')
       .setDescription('Poster les résultats des 5-stacks dans ce salon')
-      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+      .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+      .setContexts(InteractionContextType.Guild),
   ].map((command) => command.toJSON());
 }
 

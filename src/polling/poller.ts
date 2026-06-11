@@ -65,7 +65,6 @@ export class Poller {
     const players = await store.listPlayers();
     if (players.length < 5) return; // a 5-stack is impossible
 
-    const registeredPuuids = new Set(players.map((p) => p.puuid));
     const candidates = new Set<string>();
     // A player's watermark only advances after every candidate they surfaced
     // reaches a terminal processed state. Advancing eagerly would orphan a
@@ -125,7 +124,7 @@ export class Poller {
     const terminal = new Set<string>();
     for (const matchId of candidates) {
       try {
-        await this.processCandidate(matchId, registeredPuuids);
+        await this.processCandidate(matchId);
         terminal.add(matchId);
       } catch (error) {
         // Transient failure: not marked processed and the surfacing players'
@@ -146,7 +145,7 @@ export class Poller {
     }
   }
 
-  private async processCandidate(matchId: string, registeredPuuids: ReadonlySet<string>): Promise<void> {
+  private async processCandidate(matchId: string): Promise<void> {
     const { riot, store } = this.opts;
     if (await store.isMatchProcessed(matchId)) return;
 
@@ -161,6 +160,10 @@ export class Poller {
       await store.markMatchProcessed(matchId, 'skipped');
       return;
     }
+    // Membership is re-read per candidate, not snapshotted at cycle start: a
+    // fifth member registering mid-cycle must not turn this 5-stack into a
+    // permanent 'skipped'.
+    const registeredPuuids = new Set((await store.listPlayers()).map((p) => p.puuid));
     const teamId = findFiveStackTeam(match, registeredPuuids);
     if (teamId === null) {
       this.log.info(`match ${matchId} skipped: no team with exactly 5 registered players`);
