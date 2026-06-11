@@ -3224,6 +3224,8 @@ git commit -m "feat: french discord embeds (MVP, Gap Award, recap)"
 
 ### Task 14: Bot wiring, output channel, and entrypoint
 
+> **Note post-revue (Task 12, 2026-06-11) :** `riotId` (issu de l'API Riot, donc contrôlable par le nom de compte) est interpolé dans les réponses des commandes. Le code de `dispatch` ci-dessous fait `interaction.editReply(content)` avec une string nue, ce qui laisse Discord résoudre `@everyone`/`@here`/mentions de rôles. **L'implémentation doit utiliser `interaction.editReply({ content, allowedMentions: { parse: [] } })`** — les mentions `<@id>` restent affichées/cliquables mais ne notifient plus. Risque faible (serveur privé entre amis) mais le correctif est gratuit.
+
 **Files:**
 - Create: `src/discord/bot.ts`
 - Create: `src/discord/output.ts`

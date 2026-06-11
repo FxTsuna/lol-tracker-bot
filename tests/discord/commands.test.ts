@@ -47,6 +47,7 @@ describe('handleRegister', () => {
   it('registers a player using the API casing of their riot id', async () => {
     const deps = makeDeps({ account: { puuid: 'uuid-1', gameName: 'Faker', tagLine: 'KR1' } });
     const reply = await handleRegister(deps, 'discord-1', 'faker#kr1');
+    expect(deps.riot.getAccountByRiotId).toHaveBeenCalledWith('faker', 'kr1');
     expect(deps.store.upsertPlayer).toHaveBeenCalledWith({
       discordId: 'discord-1',
       riotId: 'Faker#KR1',
