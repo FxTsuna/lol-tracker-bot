@@ -67,8 +67,10 @@ export function buildGapAwardEmbed(result: MatchResult): EmbedBuilder {
 
 export function buildRecapEmbed(result: MatchResult): EmbedBuilder {
   const sorted = [...result.allGaps].sort((a, b) => b.totalGap - a.totalGap);
-  const lines = sorted.map((g, i) => {
-    const icon = i === 0 ? '🏆' : i === sorted.length - 1 ? '💀' : '▫️';
+  const lines = sorted.map((g) => {
+    // By identity, not sort index: on a totalGap tie the bottom row could
+    // otherwise contradict the MVP/Gap Award embeds (rankGaps is first-win).
+    const icon = g === result.mvp ? '🏆' : g === result.gapAward ? '💀' : '▫️';
     return `${icon} **${ROLE_LABELS[g.role]}** ${g.player.name} : ${formatPct(g.totalGap)} (vs ${g.opponent.name})`;
   });
   const minutes = Math.round(result.gameDurationSec / 60);
