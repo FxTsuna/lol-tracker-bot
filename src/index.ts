@@ -1,5 +1,7 @@
 import 'dotenv/config';
-import { MATCH_IDS_COUNT, MIN_GAME_DURATION_SEC, TRACKED_QUEUE_IDS } from './config/constants.js';
+import { once } from 'node:events';
+import { Events } from 'discord.js';
+import { MATCH_IDS_COUNT, MIN_GAME_DURATION_SEC, OUTPUT_CHANNEL_KEY, TRACKED_QUEUE_IDS } from './config/constants.js';
 import { loadConfig } from './config/env.js';
 import { loadWeights } from './config/weights.js';
 import { applySchema, createPool } from './db/client.js';
@@ -54,9 +56,14 @@ async function main(): Promise<void> {
     minGameDurationSec: MIN_GAME_DURATION_SEC,
     matchIdsCount: MATCH_IDS_COUNT,
     onResult: (result) => postResult(client, { getConfigValue: (key) => botConfig.getConfigValue(pool, key) }, result),
+    isOutputConfigured: async () => (await botConfig.getConfigValue(pool, OUTPUT_CHANNEL_KEY)) !== null,
   });
 
   await client.login(config.discordToken);
+  // login() resolves before the gateway READY event; arm the cron only once
+  // the client can actually fetch channels, so a first-minute tick can't
+  // try to post through a half-connected client.
+  if (!client.isReady()) await once(client, Events.ClientReady);
   const scheduler = startPolling(poller, config.pollIntervalMinutes);
   console.info(`LoL Tracker Bot started — polling every ${config.pollIntervalMinutes} min`);
 
@@ -66,7 +73,12 @@ async function main(): Promise<void> {
     shuttingDown = true;
     console.info(`${signal} received, shutting down`);
     scheduler.stop();
-    void Promise.allSettled([client.destroy(), pool.end()]).then(() => process.exit(0));
+    // An in-flight tick keeps running (node-cron stop() only cancels future
+    // ticks); its failures are absorbed by the poller's catches. The race
+    // keeps a wedged pool.end() from out-waiting the grace window. On
+    // Windows dev, signal emulation is unreliable — expect hard kills there.
+    const grace = new Promise((resolve) => setTimeout(resolve, 5000));
+    void Promise.race([Promise.allSettled([client.destroy(), pool.end()]), grace]).then(() => process.exit(0));
   };
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));

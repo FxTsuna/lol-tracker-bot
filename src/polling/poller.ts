@@ -30,6 +30,10 @@ export interface PollerOptions {
   matchIdsCount: number;
   /** Called once per detected 5-stack with the scored result (posts to Discord). */
   onResult: (result: MatchResult, match: RiotMatch) => Promise<void>;
+  /** Candidates are only consumed once an output channel exists: a 5-stack
+   * played before /setchannel is held (frozen watermarks) instead of being
+   * marked completed without ever reaching Discord. */
+  isOutputConfigured: () => Promise<boolean>;
   logger?: Logger;
 }
 
@@ -95,6 +99,24 @@ export class Poller {
         pendingAdvances.push({ puuid: player.puuid, newWatermark: newest, candidateIds: newIds });
       } catch (error) {
         this.log.error(`poll failed for ${player.riotId}`, error);
+      }
+    }
+
+    // Consuming a candidate without a place to post it would lose the result
+    // forever (it gets marked completed). Hold everything — frozen watermarks
+    // re-derive the same candidates next cycle — until /setchannel is done.
+    // Baselines and no-new-id refreshes above are unaffected.
+    if (candidates.size > 0) {
+      let configured: boolean;
+      try {
+        configured = await this.opts.isOutputConfigured();
+      } catch (error) {
+        this.log.error('output-config check failed, holding candidates', error);
+        return;
+      }
+      if (!configured) {
+        this.log.warn(`${candidates.size} candidate(s) held: no output channel configured (/setchannel)`);
+        return;
       }
     }
 

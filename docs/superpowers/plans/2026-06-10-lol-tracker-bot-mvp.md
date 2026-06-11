@@ -3226,6 +3226,11 @@ git commit -m "feat: french discord embeds (MVP, Gap Award, recap)"
 
 > **Note post-revue (Task 12, 2026-06-11) :** `riotId` (issu de l'API Riot, donc contrôlable par le nom de compte) est interpolé dans les réponses des commandes. Le code de `dispatch` ci-dessous fait `interaction.editReply(content)` avec une string nue, ce qui laisse Discord résoudre `@everyone`/`@here`/mentions de rôles. **L'implémentation doit utiliser `interaction.editReply({ content, allowedMentions: { parse: [] } })`** — les mentions `<@id>` restent affichées/cliquables mais ne notifient plus. Risque faible (serveur privé entre amis) mais le correctif est gratuit.
 
+> **Note post-revue opus (Task 14, 2026-06-11) — trois écarts au code ci-dessous, appliqués après coup :**
+> 1. **Fenêtre pré-`/setchannel`** : `postResult` retourne sans envoyer quand aucun salon n'est configuré, et le poller marquait alors le match `completed` — un 5-stack joué avant `/setchannel` était consommé sans jamais être posté. Fix : `PollerOptions.isOutputConfigured()` ; `pollOnce` tient les candidats (watermarks gelés, mécanique Task 11) tant que le salon n'existe pas, puis poste dès configuration. Lancer `postResult` en erreur aurait été pire (re-fetch match + 10 league lookups à chaque cycle, indéfiniment).
+> 2. **READY vs `login()`** : `login()` se résout avant l'événement READY ; le cron est désormais armé après `ClientReady` (`if (!client.isReady()) await once(client, Events.ClientReady)`).
+> 3. **Shutdown** : `pool.end()` peut pendre indéfiniment (connexion DB figée) ; `Promise.race` avec un timeout de grâce de 5 s avant `process.exit(0)`.
+
 **Files:**
 - Create: `src/discord/bot.ts`
 - Create: `src/discord/output.ts`

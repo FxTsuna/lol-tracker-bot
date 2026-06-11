@@ -8,7 +8,12 @@ export interface OutputStore {
 }
 
 /** Posts the recap + MVP + Gap Award embeds to the configured channel.
- * Logs and returns quietly when no channel is configured yet. */
+ * Soft-fail contract: returning without sending CONSUMES the result (the
+ * poller marks it completed). "No channel configured" should be unreachable
+ * — the poller holds candidates until /setchannel — and a configured-but-
+ * deleted channel is warn-logged and consumed, because throwing instead
+ * would re-fetch and re-score the match every cycle until the operator
+ * fixes the channel. Transport errors (channel.send) DO throw → retried. */
 export async function postResult(client: Client, store: OutputStore, result: MatchResult): Promise<void> {
   const channelId = await store.getConfigValue(OUTPUT_CHANNEL_KEY);
   if (!channelId) {

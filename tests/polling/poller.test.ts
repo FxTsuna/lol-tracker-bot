@@ -71,6 +71,7 @@ function makePoller(over: Partial<PollerOptions> & Pick<PollerOptions, 'riot' | 
     minGameDurationSec: 300,
     matchIdsCount: 5,
     onResult,
+    isOutputConfigured: () => Promise.resolve(true),
     logger: silentLogger,
     ...over,
   });
@@ -268,6 +269,39 @@ describe('Poller.pollOnce', () => {
     expect(getMatch).toHaveBeenCalledTimes(5);
     expect(onResult).toHaveBeenCalledTimes(1);
     expect(processed.get('EUW1_104')).toBe('completed');
+  });
+
+  it('holds candidates and watermarks until an output channel is configured', async () => {
+    const match = makeMatch({ matchId: 'EUW1_100' });
+    const { store, pollState, processed } = makeStore(FIVE_PLAYERS);
+    for (const p of FIVE_PLAYERS) pollState.set(p.puuid, 'EUW1_99');
+    const { riot, getMatch } = makeRiot({ idsByPuuid: { p1: ['EUW1_100', 'EUW1_99'] }, matches: { EUW1_100: match } });
+    const configured = { value: false };
+    const { poller, onResult } = makePoller({
+      riot,
+      store,
+      isOutputConfigured: () => Promise.resolve(configured.value),
+    });
+
+    await poller.pollOnce(); // no channel yet: nothing fetched, nothing consumed
+    expect(getMatch).not.toHaveBeenCalled();
+    expect(onResult).not.toHaveBeenCalled();
+    expect(processed.has('EUW1_100')).toBe(false);
+    expect(pollState.get('p1')).toBe('EUW1_99');
+
+    configured.value = true;
+    await poller.pollOnce(); // re-derived from the frozen watermark and posted
+    expect(onResult).toHaveBeenCalledTimes(1);
+    expect(processed.get('EUW1_100')).toBe('completed');
+    expect(pollState.get('p1')).toBe('EUW1_100');
+  });
+
+  it('still baselines first-poll players while output is unconfigured', async () => {
+    const { store, pollState } = makeStore(FIVE_PLAYERS);
+    const { riot } = makeRiot({ idsByPuuid: { p1: ['EUW1_9'] } });
+    const { poller } = makePoller({ riot, store, isOutputConfigured: () => Promise.resolve(false) });
+    await poller.pollOnce();
+    expect(pollState.get('p1')).toBe('EUW1_9'); // baseline happens before the gate
   });
 
   it('continues polling other players when one id fetch fails', async () => {
