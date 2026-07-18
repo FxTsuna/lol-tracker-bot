@@ -1,5 +1,7 @@
 # LoL Tracker Bot
 
+[![CI](https://github.com/FxTsuna/lol-tracker-bot/actions/workflows/ci.yml/badge.svg)](https://github.com/FxTsuna/lol-tracker-bot/actions/workflows/ci.yml)
+
 Bot Discord qui track les parties **5-stack** d'un groupe d'amis sur League of Legends, calcule le **gap** de chaque joueur contre son vis-à-vis de lane (9 critères pondérés par rôle), puis poste le **MVP** 🏆 et le **Gap Award** 💀 dans un salon Discord.
 
 ## Fonctionnement
@@ -19,7 +21,7 @@ Bot Discord qui track les parties **5-stack** d'un groupe d'amis sur League of L
 | `/register riot_id:<Pseudo#TAG>` | Rejoindre le pool de tracking |
 | `/unregister` | Quitter le pool |
 | `/players` | Lister les joueurs du pool |
-| `/setchannel` | Choisir le salon des résultats (admin) |
+| `/setchannel` | Choisir le salon des résultats (admin) — le bot y poste une confirmation pour vérifier ses permissions |
 
 ## Développement local
 
@@ -53,7 +55,7 @@ Guide complet Oracle Cloud Free Tier + PM2 : [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Clés d'API
 
-- **Discord** : https://discord.com/developers/applications (activer le bot, l'inviter avec les scopes `bot` + `applications.commands`)
+- **Discord** : https://discord.com/developers/applications (activer le bot, l'inviter avec les scopes `bot` + `applications.commands` et les permissions Voir les salons, Envoyer des messages, Intégrer des liens)
 - **Riot Games** : https://developer.riotgames.com
 
 ## Architecture

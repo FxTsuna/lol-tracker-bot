@@ -53,7 +53,7 @@ pm2 logs lol-tracker-bot
 ## 6. Validation live (Phase 5 du plan)
 
 1. `pm2 logs` : `Discord bot connected as ...` puis `LoL Tracker Bot started`.
-2. Sur Discord : `/setchannel` dans le salon des résultats, `/register Pseudo#TAG` pour 5 joueurs, `/players` pour vérifier.
+2. Sur Discord : `/setchannel` dans le salon des résultats (le bot doit y avoir les permissions Voir le salon, Envoyer des messages et Intégrer des liens — il y poste une confirmation), `/register Pseudo#TAG` pour 5 joueurs, `/players` pour vérifier.
 3. Jouer une partie en 5-stack (flex/normal/clash) : le recap + MVP + Gap Award doivent apparaître < 5 min après la fin.
 4. `sudo reboot` : le bot doit revenir tout seul (PM2 startup) et reprendre le polling depuis l'état en base.
 

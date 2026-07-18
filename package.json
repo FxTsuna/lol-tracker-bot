@@ -13,7 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src tests --no-error-on-unmatched-pattern"
+    "lint": "eslint src tests scripts --no-error-on-unmatched-pattern"
   },
   "dependencies": {
     "discord.js": "^14.26.4",
