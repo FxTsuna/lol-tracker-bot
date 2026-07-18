@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadWeights } from '../../src/config/weights.js';
 import { scoreMatch } from '../../src/scoring/pipeline.js';
 import {
+  buildChannelConfiguredEmbed,
   buildGapAwardEmbed,
   buildMvpEmbed,
   buildRecapEmbed,
@@ -90,5 +91,12 @@ describe('embeds', () => {
     const embed = buildRecapEmbed(result).toJSON();
     expect(embed.title).toContain('Défaite');
     expect(embed.color).toBe(0xed4245);
+  });
+
+  it('channel-configured embed: green French confirmation', () => {
+    const embed = buildChannelConfiguredEmbed().toJSON();
+    expect(embed.color).toBe(0x57f287);
+    expect(embed.title).toContain('Salon configuré');
+    expect(embed.description).toContain('5-stack');
   });
 });

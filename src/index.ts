@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { once } from 'node:events';
-import { Events } from 'discord.js';
+import { Events, type Client } from 'discord.js';
 import { MATCH_IDS_COUNT, MIN_GAME_DURATION_SEC, OUTPUT_CHANNEL_KEY, TRACKED_QUEUE_IDS } from './config/constants.js';
 import { loadConfig } from './config/env.js';
 import { loadWeights } from './config/weights.js';
@@ -10,7 +10,7 @@ import * as matches from './db/matches.js';
 import * as players from './db/players.js';
 import * as pollState from './db/pollState.js';
 import { createBot } from './discord/bot.js';
-import { postResult } from './discord/output.js';
+import { postResult, probeOutputChannel } from './discord/output.js';
 import { Poller } from './polling/poller.js';
 import { startPolling } from './polling/scheduler.js';
 import { RiotClient } from './riot/client.js';
@@ -27,9 +27,12 @@ async function main(): Promise<void> {
     regional: config.riotRegional,
     platform: config.riotPlatform,
     minIntervalMs: config.riotRequestIntervalMs,
+    requestTimeoutMs: config.riotRequestTimeoutMs,
   });
 
-  const client = createBot(
+  // The probe closure reads `client` lazily — interactions only fire after
+  // login, so the self-reference is safe.
+  const client: Client = createBot(
     { token: config.discordToken, guildId: config.discordGuildId },
     {
       riot,
@@ -38,6 +41,9 @@ async function main(): Promise<void> {
         removePlayer: (discordId) => players.removePlayer(pool, discordId),
         listPlayers: () => players.listPlayers(pool),
         setConfigValue: (key, value) => botConfig.setConfigValue(pool, key, value),
+      },
+      output: {
+        probeOutputChannel: (channelId) => probeOutputChannel(client, channelId),
       },
     },
   );

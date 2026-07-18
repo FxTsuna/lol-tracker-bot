@@ -12,6 +12,10 @@ export interface CommandDeps {
     listPlayers(): Promise<RegisteredPlayer[]>;
     setConfigValue(key: string, value: string): Promise<void>;
   };
+  output: {
+    /** True only if the confirmation embed was actually posted in the channel. */
+    probeOutputChannel(channelId: string): Promise<boolean>;
+  };
 }
 
 /** Splits "GameName#TAG" on the last '#'. Returns null when malformed. */
@@ -67,6 +71,18 @@ export async function handlePlayers(deps: CommandDeps): Promise<string> {
 }
 
 export async function handleSetChannel(deps: CommandDeps, channelId: string): Promise<string> {
+  // Probe before saving: a channel the bot cannot post in must not replace a
+  // working config — results routed there would be consumed without a trace.
+  // Accepted trade-off: the public confirmation lands before setConfigValue,
+  // so a DB failure right after leaves a visible "configured" message with the
+  // old config still active (the admin gets the generic ephemeral error).
+  const usable = await deps.output.probeOutputChannel(channelId);
+  if (!usable) {
+    return (
+      '❌ Je ne peux pas poster dans ce salon. Vérifie mes permissions ' +
+      '(Voir le salon, Envoyer des messages, Intégrer des liens) puis réessaie.'
+    );
+  }
   await deps.store.setConfigValue(OUTPUT_CHANNEL_KEY, channelId);
   return `✅ Les résultats des 5-stacks seront postés dans <#${channelId}>.`;
 }

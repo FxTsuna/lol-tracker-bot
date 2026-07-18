@@ -65,6 +65,15 @@ export function buildGapAwardEmbed(result: MatchResult): EmbedBuilder {
     .addFields({ name: 'Points faibles', value: criteriaLines(topCriteria(gapAward, 'worst')) });
 }
 
+/** Confirmation posted into the channel by /setchannel — doubles as the
+ * permission probe (a channel where this embed cannot be sent is refused). */
+export function buildChannelConfiguredEmbed(): EmbedBuilder {
+  return new EmbedBuilder()
+    .setColor(GREEN)
+    .setTitle('✅ Salon configuré')
+    .setDescription('Les résultats des parties en 5-stack (recap, MVP 🏆, Gap Award 💀) seront postés ici.');
+}
+
 export function buildRecapEmbed(result: MatchResult): EmbedBuilder {
   const sorted = [...result.allGaps].sort((a, b) => b.totalGap - a.totalGap);
   const lines = sorted.map((g) => {

@@ -14,6 +14,7 @@ function makeDeps(over: {
   players?: RegisteredPlayer[];
   removed?: boolean;
   upsertError?: unknown;
+  probeOk?: boolean;
 } = {}): CommandDeps {
   return {
     riot: {
@@ -24,6 +25,9 @@ function makeDeps(over: {
       removePlayer: vi.fn(() => Promise.resolve(over.removed ?? false)),
       listPlayers: vi.fn(() => Promise.resolve(over.players ?? [])),
       setConfigValue: vi.fn(() => Promise.resolve()),
+    },
+    output: {
+      probeOutputChannel: vi.fn(() => Promise.resolve(over.probeOk ?? true)),
     },
   };
 }
@@ -120,10 +124,19 @@ describe('handlePlayers', () => {
 });
 
 describe('handleSetChannel', () => {
-  it('persists the channel id and confirms with a channel mention', async () => {
+  it('probes the channel, persists the id, and confirms with a channel mention', async () => {
     const deps = makeDeps();
     const reply = await handleSetChannel(deps, 'chan-42');
+    expect(deps.output.probeOutputChannel).toHaveBeenCalledWith('chan-42');
     expect(deps.store.setConfigValue).toHaveBeenCalledWith('output_channel_id', 'chan-42');
     expect(reply).toContain('<#chan-42>');
+  });
+
+  it('keeps the previous config and explains when the bot cannot post there', async () => {
+    const deps = makeDeps({ probeOk: false });
+    const reply = await handleSetChannel(deps, 'chan-42');
+    expect(deps.store.setConfigValue).not.toHaveBeenCalled();
+    expect(reply).toContain('❌');
+    expect(reply.toLowerCase()).toContain('permission');
   });
 });
