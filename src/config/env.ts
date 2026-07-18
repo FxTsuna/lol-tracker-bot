@@ -7,6 +7,7 @@ export interface AppConfig {
   riotPlatform: string; // 'euw1' | 'na1' | ...
   pollIntervalMinutes: number;
   riotRequestIntervalMs: number;
+  riotRequestTimeoutMs: number;
   weightsPath: string;
 }
 
@@ -41,6 +42,12 @@ export function loadConfig(env: Env = process.env): AppConfig {
     throw new Error('RIOT_REQUEST_INTERVAL_MS must be a non-negative number');
   }
 
+  // Strictly positive: a 0 timeout would abort every request immediately.
+  const riotRequestTimeoutMs = Number(env.RIOT_REQUEST_TIMEOUT_MS ?? '10000');
+  if (!Number.isFinite(riotRequestTimeoutMs) || riotRequestTimeoutMs <= 0) {
+    throw new Error('RIOT_REQUEST_TIMEOUT_MS must be a positive number');
+  }
+
   return {
     discordToken,
     riotApiKey,
@@ -50,6 +57,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     riotPlatform: env.RIOT_PLATFORM?.trim() || 'euw1',
     pollIntervalMinutes,
     riotRequestIntervalMs,
+    riotRequestTimeoutMs,
     weightsPath: env.WEIGHTS_PATH?.trim() || 'config/weights.json',
   };
 }

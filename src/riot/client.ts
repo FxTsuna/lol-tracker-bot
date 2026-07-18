@@ -13,7 +13,7 @@ export class RiotApiError extends Error {
 /** Minimal fetch shape so tests can inject a scripted double. */
 export type FetchFn = (
   url: string,
-  init?: { headers?: Record<string, string> },
+  init?: { headers?: Record<string, string>; signal?: AbortSignal },
 ) => Promise<{
   status: number;
   headers: { get(name: string): string | null };
@@ -27,12 +27,16 @@ export interface RiotClientOptions {
   /** Spacing between requests. 1300 ms keeps a worst case of ~92 req / 2 min,
    * under the 100 req / 2 min production app limit. */
   minIntervalMs?: number;
+  /** Per-attempt abort timeout. Without it a hung connection blocks the
+   * serialized queue — and with it every future poll cycle — indefinitely. */
+  requestTimeoutMs?: number;
   fetchFn?: FetchFn;
   sleepFn?: (ms: number) => Promise<void>;
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const DEFAULT_RETRY_AFTER_SEC = 10;
+const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
 
 /** Thin Riot API client. All requests are serialized through one promise
  * queue and spaced by minIntervalMs — the spec's "simple sleep" rate limit
@@ -42,6 +46,7 @@ export class RiotClient {
   private readonly regionalBase: string;
   private readonly platformBase: string;
   private readonly minIntervalMs: number;
+  private readonly requestTimeoutMs: number;
   private readonly fetchFn: FetchFn;
   private readonly sleepFn: (ms: number) => Promise<void>;
   private queue: Promise<unknown> = Promise.resolve();
@@ -51,6 +56,7 @@ export class RiotClient {
     this.regionalBase = `https://${opts.regional}.api.riotgames.com`;
     this.platformBase = `https://${opts.platform}.api.riotgames.com`;
     this.minIntervalMs = opts.minIntervalMs ?? 1300;
+    this.requestTimeoutMs = opts.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
     this.fetchFn = opts.fetchFn ?? (globalThis.fetch as unknown as FetchFn);
     this.sleepFn = opts.sleepFn ?? defaultSleep;
   }
@@ -95,7 +101,11 @@ export class RiotClient {
   }
 
   private async doRequest<T>(url: string, retried = false): Promise<T> {
-    const res = await this.fetchFn(url, { headers: { 'X-Riot-Token': this.apiKey } });
+    // Fresh signal per attempt: the 429 retry must get its own timeout window.
+    const res = await this.fetchFn(url, {
+      headers: { 'X-Riot-Token': this.apiKey },
+      signal: AbortSignal.timeout(this.requestTimeoutMs),
+    });
     if (res.status === 429 && !retried) {
       // Empty, non-numeric (HTTP-date), or non-positive Retry-After all fall
       // back to the default — never retry with a 0 ms backoff.

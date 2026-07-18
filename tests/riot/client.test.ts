@@ -22,16 +22,18 @@ function err(status: number, headers: Record<string, string> = {}): FetchRespons
 interface Recorded {
   urls: string[];
   headers: Array<Record<string, string> | undefined>;
+  signals: Array<AbortSignal | undefined>;
 }
 
 function makeClient(
   responses: FetchResponse[],
   opts: { minIntervalMs?: number; sleeps?: number[] } = {},
 ): { client: RiotClient; recorded: Recorded } {
-  const recorded: Recorded = { urls: [], headers: [] };
+  const recorded: Recorded = { urls: [], headers: [], signals: [] };
   const fetchFn: FetchFn = (url, init) => {
     recorded.urls.push(url);
     recorded.headers.push(init?.headers);
+    recorded.signals.push(init?.signal);
     const next = responses.shift();
     if (!next) throw new Error('no scripted response left');
     return Promise.resolve(next);
@@ -154,6 +156,45 @@ describe('RiotClient', () => {
   it('keeps the queue alive after a failure', async () => {
     const { client } = makeClient([err(500), ok(['EUW1_2'])]);
     await expect(client.getMatchIdsByPuuid('a', 5)).rejects.toThrowError(RiotApiError);
+    expect(await client.getMatchIdsByPuuid('b', 5)).toEqual(['EUW1_2']);
+  });
+
+  it('passes a per-request abort signal so hung requests time out', async () => {
+    const { client, recorded } = makeClient([ok([])]);
+    await client.getMatchIdsByPuuid('a', 5);
+    expect(recorded.signals[0]).toBeInstanceOf(AbortSignal);
+  });
+
+  it('gives the 429 retry a fresh abort signal', async () => {
+    const { client, recorded } = makeClient([err(429, { 'Retry-After': '1' }), ok([])]);
+    await client.getMatchIdsByPuuid('a', 5);
+    expect(recorded.signals).toHaveLength(2);
+    expect(recorded.signals[1]).toBeInstanceOf(AbortSignal);
+    expect(recorded.signals[1]).not.toBe(recorded.signals[0]);
+  });
+
+  it('aborts a hung request after requestTimeoutMs and keeps the queue alive', async () => {
+    let calls = 0;
+    const fetchFn: FetchFn = (_url, init) => {
+      calls += 1;
+      if (calls === 1) {
+        // Hangs forever; only the abort signal ends it (like a dead TCP peer).
+        return new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason as Error));
+        });
+      }
+      return Promise.resolve(ok(['EUW1_2']));
+    };
+    const client = new RiotClient({
+      apiKey: 'k',
+      regional: 'europe',
+      platform: 'euw1',
+      minIntervalMs: 0,
+      requestTimeoutMs: 20,
+      fetchFn,
+      sleepFn: () => Promise.resolve(),
+    });
+    await expect(client.getMatchIdsByPuuid('a', 5)).rejects.toThrow();
     expect(await client.getMatchIdsByPuuid('b', 5)).toEqual(['EUW1_2']);
   });
 

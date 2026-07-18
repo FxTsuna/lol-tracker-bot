@@ -22,6 +22,7 @@ describe('loadConfig', () => {
     expect(cfg.riotPlatform).toBe('euw1');
     expect(cfg.pollIntervalMinutes).toBe(2);
     expect(cfg.riotRequestIntervalMs).toBe(1300);
+    expect(cfg.riotRequestTimeoutMs).toBe(10_000);
     expect(cfg.weightsPath).toBe('config/weights.json');
   });
 
@@ -33,6 +34,7 @@ describe('loadConfig', () => {
       RIOT_PLATFORM: 'na1',
       POLL_INTERVAL_MINUTES: '5',
       RIOT_REQUEST_INTERVAL_MS: '500',
+      RIOT_REQUEST_TIMEOUT_MS: '5000',
       WEIGHTS_PATH: 'custom/weights.json',
     });
     expect(cfg.discordGuildId).toBe('123');
@@ -40,6 +42,7 @@ describe('loadConfig', () => {
     expect(cfg.riotPlatform).toBe('na1');
     expect(cfg.pollIntervalMinutes).toBe(5);
     expect(cfg.riotRequestIntervalMs).toBe(500);
+    expect(cfg.riotRequestTimeoutMs).toBe(5000);
     expect(cfg.weightsPath).toBe('custom/weights.json');
   });
 
@@ -61,5 +64,11 @@ describe('loadConfig', () => {
 
   it('accepts RIOT_REQUEST_INTERVAL_MS of 0 (throttle deliberately disabled)', () => {
     expect(loadConfig({ ...VALID, RIOT_REQUEST_INTERVAL_MS: '0' }).riotRequestIntervalMs).toBe(0);
+  });
+
+  it('rejects invalid RIOT_REQUEST_TIMEOUT_MS (must be a positive number)', () => {
+    expect(() => loadConfig({ ...VALID, RIOT_REQUEST_TIMEOUT_MS: 'abc' })).toThrow(/RIOT_REQUEST_TIMEOUT_MS/);
+    expect(() => loadConfig({ ...VALID, RIOT_REQUEST_TIMEOUT_MS: '0' })).toThrow(/RIOT_REQUEST_TIMEOUT_MS/);
+    expect(() => loadConfig({ ...VALID, RIOT_REQUEST_TIMEOUT_MS: '-500' })).toThrow(/RIOT_REQUEST_TIMEOUT_MS/);
   });
 });
