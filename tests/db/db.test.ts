@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { newDb } from 'pg-mem';
-import type { DbPool } from '../../src/db/client.js';
+import { createPool, type DbPool } from '../../src/db/client.js';
 import { SCHEMA_SQL } from '../../src/db/schema.js';
 import { listPlayers, removePlayer, upsertPlayer } from '../../src/db/players.js';
 import { getLastMatchId, upsertPollState } from '../../src/db/pollState.js';
@@ -13,6 +13,18 @@ function makePool(): DbPool {
   const { Pool } = db.adapters.createPg();
   return new Pool() as unknown as DbPool;
 }
+
+describe('createPool', () => {
+  it('attaches an idle-client error handler so pg errors do not crash the process', async () => {
+    // Never connects: pg only dials on the first query.
+    const pool = createPool('postgres://user:pw@localhost:5432/unused');
+    try {
+      expect(pool.listenerCount('error')).toBeGreaterThan(0);
+    } finally {
+      await pool.end();
+    }
+  });
+});
 
 const fred = { discordId: 'd1', riotId: 'Fred#EUW', puuid: 'puuid-fred' };
 

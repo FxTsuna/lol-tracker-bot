@@ -63,6 +63,11 @@ async function dispatch(deps: CommandDeps, interaction: ChatInputCommandInteract
 export function createBot(options: { token: string; guildId: string | null }, deps: CommandDeps): Client {
   const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
+  // Unhandled 'error' events crash the process; discord.js reconnects on its
+  // own, so logging is the whole job.
+  client.on(Events.Error, (error) => console.error('discord client error', error));
+  client.on(Events.ShardError, (error) => console.error('discord shard error', error));
+
   client.once(Events.ClientReady, (readyClient) => {
     void (async () => {
       const rest = new REST().setToken(options.token);
